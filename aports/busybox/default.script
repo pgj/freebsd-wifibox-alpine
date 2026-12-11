@@ -132,11 +132,8 @@ udhcpd_conf() {
 			|| [ -z "$UDHCPD_CONF" ]; then
 		return
 	fi
-	cat $UDHCPD_CONF_TEMPLATE \
-		| sed "s!%%DNS%%!$dns!;s!%%DOMAIN%%!$domain!;s!%%SEARCH%%!$search!" \
-		> $UDHCPD_CONF
-	chmod a+r "$UDHCPD_CONF"
-	service udhcpd --ifstarted restart
+	/usr/share/udhcpc/update-udhcpd-config "$UDHCPD_CONF_TEMPLATE" \
+		"$UDHCPD_CONF" "$dns" "$domain" "$search"
 }
 
 propagate_dns() {
@@ -170,16 +167,7 @@ renew() {
 		fi
 	done
 
-	if ! grep "^search $domain"; then
-		propagate_dns
-		return
-	fi
-	for i in $dns; do
-		if ! grep "^nameserver $i"; then
-			propagate_dns
-			return
-		fi
-	done
+	propagate_dns
 }
 
 case "$1" in

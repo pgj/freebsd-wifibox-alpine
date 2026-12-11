@@ -1,7 +1,7 @@
 # Maintainer: Gabor Pali <pali.gabor@gmail.com>
 pkgname=busybox
 pkgver=1.37.0
-pkgrel=5 # base: 31
+pkgrel=6 # base: 31
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="all"
@@ -15,6 +15,7 @@ checkdepends="zip"
 install=
 subpackages=
 options="!check"
+provides="wifibox-udhcpd-config=1"
 
 _openrc_files="acpid.initd
 	crond.confd crond.initd
@@ -75,6 +76,7 @@ source="http://distcache.freebsd.org/ports-distfiles/busybox-$pkgver.tar.bz2
 	acpid.logrotate
 	config
 	default.script
+	update-udhcpd-config
 	udhcpc.conf
 	securetty
 	acpid-poweroff.sh
@@ -191,6 +193,8 @@ package() {
 	# script for udhcpc
 	install -Dm755 "$srcdir"/default.script \
 		"$pkgdir"/usr/share/udhcpc/default.script
+	install -Dm755 "$srcdir"/update-udhcpd-config \
+		"$pkgdir"/usr/share/udhcpc/update-udhcpd-config
 
 	# poweroff script for acpid
 	install -Dm755 "$srcdir"/acpid-poweroff.sh "$pkgdir"/etc/acpi/PWRF/00000080
@@ -245,8 +249,9 @@ fa200c556a8b79506aa398e0d81eb2690726860ab15e48ba80c1680abab2a48e9093bf3c5a67dc5d
 e0d72e543d66b8c799b9bcbb657ff43c179d9c13092efd4e2e05d798bda9502e1d781f18f06a77bba9eab4ef1d2d10826fb55592841a55317fc2519768473f66  fix-make-menuconfig.patch
 aa93095e20de88730f526c6f463cef711b290b9582cdbd8c1ba2bd290019150cbeaa7007c2e15f0362d5b9315dd63f60511878f0ea05e893f4fdfb4a54af3fb1  acpid.logrotate
 d609c7924e82b1a3eeab04612f5624c4358654d75de95ef6b11ff62cdd75f8b3a8a3be854dbaf8ef880a6f24f3d11c530975efaec289b203abc46ab49dee6f86  config
-126ba7749c8364d5ab1e628e40d18eda086ee948627ced6aea99c3d5f9ea8b8017b8c02894d4be70fc5aee09fb1f14437410de979fc46a4869f476eaa80719d0  default.script
-21fbd1fbe2e77922c5d465aace694cf69835a159361eb56571780d67168338bf34565f48158303ce39438fe03ffee2f64f9637e97c3d0a74fd25b0c200b1e392  udhcpc.conf
+ffac08eba3bfc9425aa161f079eae537f6f08366ede4039919cd98726516053780472f0cde22364b7abafca6ed5347e4ef3a74f6a1b6c10d902d94e16fdd2a73  default.script
+ee6ccffdd83531ea714d8d03958cf545f70b43e47d0a2a5e7be5c441c97fbc96408eefc9cc399a11e790c8c4e6bec029f13493f910422cb4bc7814e0d267ad78  update-udhcpd-config
+c71f34bb8ff6619738583fb7661e952faaec909bef4519e428fb19ebc0819557e3ec552d29b64d637311f42bf5cb81350e56626eb5c56ecfab92a2ca4cc19282  udhcpc.conf
 3d8488cf3828190576c460aaab37728c0cbeba49f76dcb85d7b2f6ea4075c98913174cc974355976e31b1c2bbbff284e8145961bc5b402834864cb1cde932524  securetty
 95187d7f4f91a1be353d9c5922238da6ff1f688a1a7366678c10163c683ba7fd82b3fecc71e86e04197aa322322e0152a3cf86b4ceca19dd04e9a9c763fede2f  acpid-poweroff.sh
 fcb532233fd7ba8cad302d037b88cff00ee8b96b37c90b34fc823479208cf7cdda48818c972ce2c4703b7283fd58e99ba8a724818f884f3b09eaa7e2d6ffad21  acpid.initd
@@ -255,7 +260,7 @@ f3a104095c659eef79925e8df850cdac499f6c7756fb9647088a24b98dc72f37413c3869da6113bc
 4682845c5e32175b71b1884f17b04c8befedbbc5d6ec9785b72561a851329df9936355675a5b38c47ab07f8fe5f33d76a850aa1e48847b3bd8629eb0e74e90de  defaults.initd
 858bad9687bd5c506dd3496c3b46766c0f8bd0ffe534bbbebf36ee6287ee6bfb75cf14b3422f83bf14dbd3b7814bbbdc4cb148a3a2dcfb90c8ca13b9be2fcf74  syslog.confd
 a13a6add6f7fb10a3a2563391b6f8b68161249147e9f50e6d857c5689123f6d974368ce4f13b8d93312fa38d05f604d67c4c976d8a7eef301af50a3a6ad50c23  syslog.initd
-2947b23728d3ad6839f660fee11fc4c86d0d1a3fc450ceff85480932b0699e7b7293eb7258cf0e957542ed3c7a4416376ebb284992e6682aede61f48069b1043  udhcpd.confd
-4a8d1e924284fca730a262fedc3cb76b4f4689a6c650b0c5544b65eeab6cfd9e8eb91f448d9ebbba6efbb056695428c1b26e5eaeb7233bae090676d1789954cc  udhcpd.initd
+3bd03275ca33004e7555658fcf14cf0dc8d986f07762c91d559f6e96968e323362e66d86513adf4456874e929e746f7ef54170074a68bf201c7682b7076bd7df  udhcpd.confd
+32525cb07fdcac6358f28b34987984601014663fda239142ae095ca4cb5bfaa57e2572dc41a20fc143de9c5d027b01177a50a4ce5ec9308551546419da12321b  udhcpd.initd
 6ce0b2a8fe69cc7ea657c5b9076aba51c8f0beeaafa4a887d8673bcc9f9cf8ee40f4b07d2d901ec7a1a1e4f29c150c496559559e803595d0bd487dec56b530a2  mdev.initd
 "
