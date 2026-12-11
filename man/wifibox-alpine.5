@@ -249,11 +249,11 @@ servers, in cooperation with
 This is utilized only when dynamic IP addresses are in use.
 On the guest, the configuration file becomes
 .Pa /media/etc/udhcpd.conf ,
-which is used to generate
+which is available as
 .Pa /etc/udhcpd.conf
-that
-.Sy udhcpd
-will eventually read.
+for generating the runtime configuration at
+.Pa /run/udhcpd.conf .
+The DHCP client updates it when the advertised options change.
 .It
 .Sy dhcpcd
 is an alternative to

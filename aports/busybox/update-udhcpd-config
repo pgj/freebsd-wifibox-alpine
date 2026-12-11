@@ -1,0 +1,96 @@
+#!/bin/sh
+
+# Publish the configuration produced by either DHCP client.
+[ "$#" -eq 5 ] || exit 2
+
+template=$1
+config=$2
+pending=/run/udhcpd.reload-pending
+
+candidate=$(mktemp "${config}.XXXXXX") || exit 1
+trap 'rm -f "$candidate"' EXIT
+
+# Treat lease options as data. Accept horizontal whitespace in lists and
+# reject malformed values before changing the live configuration.
+if ! LC_ALL=C WIFIBOX_DNS="$3" WIFIBOX_DOMAIN="$4" WIFIBOX_SEARCH="$5" awk '
+	function normalize(value) {
+		sub(/^[ \t]+/, "", value)
+		sub(/[ \t]+$/, "", value)
+		gsub(/[ \t]+/, " ", value)
+		return value
+	}
+
+	function valid_dns(value, addresses, address, octets, count, i, j) {
+		count = split(value, addresses, " ")
+		for (i = 1; i <= count; i++) {
+			address = addresses[i]
+			if (split(address, octets, /[.]/) != 4)
+				return 0
+			for (j = 1; j <= 4; j++) {
+				if (octets[j] !~ /^(0|[1-9][0-9]?[0-9]?)$/ || octets[j] > 255)
+					return 0
+			}
+		}
+		return 1
+	}
+
+	function valid_names(value, single, names, name, labels, count, n, i, j) {
+		count = split(value, names, " ")
+		if (single && count > 1)
+			return 0
+		for (i = 1; i <= count; i++) {
+			name = names[i]
+			if (name == ".")
+				continue
+			sub(/[.]$/, "", name)
+			if (length(name) > 253)
+				return 0
+			n = split(name, labels, /[.]/)
+			for (j = 1; j <= n; j++) {
+				if (length(labels[j]) > 63 || labels[j] !~ /^[[:alnum:]_]([[:alnum:]_-]*[[:alnum:]_])?$/)
+					return 0
+			}
+		}
+		return 1
+	}
+
+	BEGIN {
+		dns = normalize(ENVIRON["WIFIBOX_DNS"])
+		domain = normalize(ENVIRON["WIFIBOX_DOMAIN"])
+		search = normalize(ENVIRON["WIFIBOX_SEARCH"])
+		if (dns ~ /[[:cntrl:]]/ || domain ~ /[[:cntrl:]]/ || search ~ /[[:cntrl:]]/ ||
+		    !valid_dns(dns) || !valid_names(domain, 1) || !valid_names(search, 0))
+			exit 1
+	}
+
+	{
+		gsub(/%%DNS%%/, dns)
+		gsub(/%%DOMAIN%%/, domain)
+		gsub(/%%SEARCH%%/, search)
+		print
+	}
+' "$template" > "$candidate"; then
+	exit 1
+fi
+
+pattern='^[[:space:]]*(#|$)'
+if [ ! -f "$config" ] ||
+    [ "$(grep -Ev "$pattern" "$candidate")" != "$(grep -Ev "$pattern" "$config")" ]; then
+	chmod 644 "$candidate" || exit 1
+	new_pending=no
+	if [ ! -f "$pending" ] && rc-service udhcpd status >/dev/null 2>&1; then
+		touch "$pending" || exit 1
+		new_pending=yes
+	fi
+	if ! mv "$candidate" "$config"; then
+		[ "$new_pending" = no ] || rm -f "$pending"
+		exit 1
+	fi
+fi
+
+# A successful first start publishes the current configuration in start_post.
+[ -f "$pending" ] || exit 0
+
+# On failure leave the pending flag so the next DHCP event retries.
+rc-service udhcpd restart && rc-service udhcpd status >/dev/null 2>&1 &&
+	[ ! -f "$pending" ]

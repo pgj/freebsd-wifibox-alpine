@@ -10,3 +10,29 @@ depend() {
 	need net
 	after firewall
 }
+
+start_post() {
+	local pending=/run/udhcpd.reload-pending
+	local pid
+
+	if [ "$RC_CMD" = restart ] && [ ! -f "$pending" ]; then
+		return 0
+	fi
+
+	# The service has started. Leave any pending update for a retry if
+	# the process has already exited or the shared marker is unavailable.
+	if ! read -r pid < "$pidfile"; then
+		return 0
+	fi
+	case "$pid" in
+		''|0|*[!0-9]*) return 0;;
+	esac
+	if kill -0 "$pid" 2>/dev/null; then
+		if touch /var/local/wifibox-dhcp-marker; then
+			rm -f "$pending"
+		else
+			ewarn "Could not notify the host"
+		fi
+	fi
+	return 0
+}
